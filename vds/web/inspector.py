@@ -273,7 +273,7 @@ class WebInspector(QWidget):
             tp = self.text_pending.get(path)
             items.append((f"{describe(d['info'])} – {', '.join(d['props'])}", plans))
         for path, (old, new, info) in self.text_pending.items():
-            plans = writer.setting_plans(self.root, old, new) + writer.text_plans(self.root, old, new, source_map.search(self.root, info))
+            plans = writer.setting_plans(self.root, old, new) + writer.text_plans(self.root, old, new, source_map.search(self.root, info), info)
             hint = "" if plans else "  (kommt vermutlich aus Datenbank oder Variable und steht nicht im Quellcode)"
             items.append((f"{describe(info)} – Text{hint}", plans))
         return items
@@ -284,6 +284,9 @@ class WebInspector(QWidget):
         items = self.build_plans()
         if not items:
             return []
+        if not any(plans for _, plans in items):
+            self._offer_discard()
+            return []
         dlg = WriteDialog(self.root, items, self)
         if confirm and not dlg.exec():
             return []
@@ -292,6 +295,12 @@ class WebInspector(QWidget):
             QMessageBox.information(self, "Quellcode", "Für diese Änderungen wurde keine passende Stelle im Quellcode gefunden.")
             return []
         return self.commit(plans)
+
+    def _offer_discard(self):
+        """Ohne passende Quellstelle bliebe die Änderung offen und sperrte Einfügen, Duplizieren und Verschieben."""
+        if QMessageBox.question(self, "Quellcode", "Für diese Änderungen wurde keine passende Stelle im Quellcode gefunden "
+                                "(Text aus Datenbank oder Variable?).\n\nÄnderungen verwerfen?") == QMessageBox.Yes:
+            self.discard()
 
     def commit(self, plans: list) -> list:
         plans, skipped = writer.merge(plans)                     # mehrere Pläne für dieselbe Datei zusammenfassen

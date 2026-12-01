@@ -336,6 +336,16 @@ def inline_edit_tag(tag: str, props: dict, jsx: bool) -> str | None:
     return head + add + (" />" if tag.endswith("/>") else ">")
 
 
+def is_jsx(file: Path, text: str, tag: str) -> bool:
+    """Steht das Element in JSX? Eine Angular-Vorlage in einer .ts-Datei ist gewöhnliches HTML."""
+    suffix = file.suffix.lower()
+    if suffix in (".tsx", ".jsx", ".mdx") or "className=" in tag:
+        return True
+    if suffix not in (".js", ".ts") or "@Component" in text:
+        return False
+    return "className=" in text or bool(re.search(r"""from\s+["']react["']""", text))
+
+
 def inline_plan(root: Path, cand, props: dict) -> Plan | None:
     text = sm.read(cand.file)
     if text is None:
@@ -344,7 +354,7 @@ def inline_plan(root: Path, cand, props: dict) -> Plan | None:
     if not t:
         return None
     tag = text[t[0]:t[1]]
-    jsx = cand.file.suffix.lower() in (".tsx", ".jsx", ".js", ".ts", ".mdx") or "className=" in tag
+    jsx = is_jsx(cand.file, text, tag)
     new_tag = inline_edit_tag(tag, props, jsx)
     if new_tag is None:
         return None
@@ -360,6 +370,19 @@ def uses_tailwind(root: Path) -> bool:
     except OSError:
         pass
     return any((root / n).exists() for n in ("tailwind.config.js", "tailwind.config.ts", "tailwind.config.cjs", "tailwind.config.mjs"))
+
+
+def tailwind_live(root: Path, file: Path) -> bool:
+    """Erscheinen neue Tailwind-Klassen sofort auf der Seite? Ohne laufenden Neubau bliebe die Änderung unsichtbar."""
+    page = sm.read(file) or ""
+    if "cdn.tailwindcss.com" in page or "@tailwindcss/browser" in page:
+        return True
+    if not any((root / "node_modules" / n).is_dir() for n in ("tailwindcss", "@tailwindcss")):
+        return False
+    if (root / "artisan").is_file():                      # Laravel: nur mit laufendem Vite (public/hot) und @vite auf der Seite
+        layouts = (sm.read(f) or "" for f in sm.project_files(root / "resources" / "views", {".php"}))
+        return (root / "public" / "hot").is_file() and ("@vite" in page or any("@vite" in t for t in layouts))
+    return True
 
 
 def hexcolor(v: str) -> str | None:
@@ -426,10 +449,32 @@ def tailwind_plan(root: Path, cand, props: dict) -> Plan | None:
 
 
 # --- Text ---------------------------------------------------------------------------------------------------------------
-def text_plans(root: Path, old: str, new: str, cands: list) -> list:
-    old, plans = old.strip(), []
+def element_text_plans(root: Path, info: dict, old: str, new: str) -> list:
+    """Text genau in dem Element ändern, das auf der Seite angeklickt wurde – auch wenn der Wortlaut mehrfach vorkommt."""
+    from . import markup                                  # markup baut auf writer auf, daher erst hier
+    found = markup.locate(root, dict(info, text=old))
+    plans = []
+    for m in (x for x in found if x.score >= found[0].score - 14):
+        node = m.node
+        if node.void or not node.complete or node.close_start is None:
+            continue
+        inner = m.text[node.open_end:node.close_start]
+        if inner.count(old) != 1:
+            continue
+        i = node.open_end + inner.index(old)
+        plans.append(Plan("text", f"Text ändern  ({m.file.relative_to(root)}:{line_of_pos(m.text, i)})", m.file, m.text,
+                          m.text[:i] + new + m.text[i + len(old):]))
+    return plans
+
+
+def text_plans(root: Path, old: str, new: str, cands: list, info: dict | None = None) -> list:
+    old = old.strip()
     if not old or old == new.strip():
         return []
+    root = Path(root).resolve()
+    plans = element_text_plans(root, info, old, new.strip()) if info else []
+    if plans:
+        return plans[:5]
     files = list(dict.fromkeys([c.file for c in cands] + sm.project_files(root, sm.MARKUP_EXT)))
     for f in files:
         text = sm.read(f)
@@ -521,9 +566,10 @@ def plan_style(root: Path, info: dict, props: dict, cands: list | None = None) -
     best = next((c for c in cands if c.file.suffix.lower() in sm.MARKUP_EXT and c.kind in ("id", "klasse")), None) or next(iter(cands), None)
     if located:
         best = sm.Candidate(located.file, located.line, located.node.start + 1, located.score, "klasse", located.snippet)
-    if best:
-        tw = tailwind_plan(root, best, props)
-        tw and plans.append(tw)
+    tw = tailwind_plan(root, best, props) if best else None
+    live = bool(tw) and tailwind_live(root, best.file)
+    if live:
+        plans.append(tw)
     rules = css_plans(root, info, props)
     plans += [p for p in rules if not p.shared]
     if best:
@@ -533,6 +579,9 @@ def plan_style(root: Path, info: dict, props: dict, cands: list | None = None) -
     if not any(p.kind == "css-regel" and not p.shared for p in plans):
         nr = new_rule_plan(root, info, props)
         nr and plans.insert(next((i for i, p in enumerate(plans) if p.shared), len(plans)), nr)
+    if tw and not live:                                   # bleibt wählbar, aber nie als Vorschlag
+        tw.label += "  ⚠ erst nach einem Neubau von Tailwind sichtbar"
+        plans.append(tw)
     return plans
 
 

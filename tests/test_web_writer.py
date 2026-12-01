@@ -121,6 +121,7 @@ def test_inline_style_in_html_jsx_vue_and_php(tmp_path):
 # --- Tailwind -----------------------------------------------------------------------------------------------------------------------
 def test_tailwind_classes_are_replaced_not_duplicated(tmp_path):
     put(tmp_path, "package.json", json.dumps({"devDependencies": {"tailwindcss": "^4"}}))
+    (tmp_path / "node_modules" / "tailwindcss").mkdir(parents=True)       # installiert: neue Klassen werden gebaut
     put(tmp_path, "src/App.tsx", 'export default () => <button className="px-4 text-red-500 bg-blue-500 rounded text-sm w-24">Los</button>;\n')
     plans = writer.plan_style(tmp_path, info("button", classes=["px-4", "text-red-500", "bg-blue-500", "rounded", "text-sm", "w-24"], text="Los"),
                               {"color": "rgb(255, 0, 128)", "background-color": "#00ff00", "border-radius": "12px", "font-size": "18px", "width": "200px"})
@@ -272,3 +273,37 @@ def test_text_from_laravel_setting_is_written_to_the_database_and_undone(tmp_pat
 
 def test_no_setting_plan_without_laravel_model(tmp_path):
     assert writer.setting_plans(tmp_path, "a", "b") == []
+
+
+def test_text_changes_the_clicked_element_even_if_title_says_the_same(tmp_path):
+    (tmp_path / "index.html").write_text("<html><head><title>Hallo</title></head><body>\n  <h1>Hallo</h1>\n</body></html>\n")
+    info = {"tag": "h1", "text": "Neu", "chain": [{"tag": "body"}]}
+    plan = writer.text_plans(tmp_path, "Hallo", "Neu", [], info)[0]
+    assert "<title>Hallo</title>" in plan.new and "<h1>Neu</h1>" in plan.new
+
+
+def test_angular_template_in_ts_gets_html_style(tmp_path):
+    (tmp_path / "app.component.ts").write_text("@Component({\n  template: `\n    <h1>Titel</h1>\n  `,\n})\nexport class A {}\n")
+    plans = writer.plan_style(tmp_path, {"tag": "h1", "text": "Titel"}, {"color": "#ff0000"})
+    assert '<h1 style="color: #ff0000">' in plans[0].new
+
+
+def test_tailwind_is_only_suggested_first_when_classes_get_built(tmp_path):
+    (tmp_path / "package.json").write_text('{"devDependencies": {"tailwindcss": "4"}}')
+    (tmp_path / "index.html").write_text('<body>\n  <h1 class="titel">Titel</h1>\n</body>\n')
+    info = {"tag": "h1", "text": "Titel", "classes": ["titel"], "stableClasses": ["titel"]}
+    still = writer.plan_style(tmp_path, info, {"color": "#ff0000"})
+    assert still[0].kind != "tailwind" and still[-1].kind == "tailwind" and "Neubau" in still[-1].label
+    (tmp_path / "node_modules" / "tailwindcss").mkdir(parents=True)
+    assert writer.plan_style(tmp_path, info, {"color": "#ff0000"})[0].kind == "tailwind"
+
+
+def test_php_runs_from_the_ide_serve_changed_files_immediately(qapp):
+    from PySide6.QtCore import QProcessEnvironment
+    from vds.build import phpdev
+    env = QProcessEnvironment()
+    cmd = phpdev.prepare(env, ["bash", "-c", 'PHP_INI_SCAN_DIR=":$PWD/.vds/php" php artisan serve'])
+    scan = env.value("PHP_INI_SCAN_DIR")
+    assert scan.startswith(":") and scan.endswith("php-dev")
+    assert 'PHP_INI_SCAN_DIR="$PHP_INI_SCAN_DIR:$PWD/.vds/php"' in cmd[2]
+    assert "opcache.revalidate_freq=0" in (phpdev.ini_dir() / "99-vds-dev.ini").read_text()

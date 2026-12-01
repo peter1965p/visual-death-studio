@@ -40,7 +40,7 @@ def test_laravel_serve_preview_pick_and_source_lookup(qapp, pump, monkeypatch):
         cands = source_map.search(root, info)
         assert cands and cands[0].file.name == "welcome.blade.php"                                    # Blade-Vorlage mit Tailwind-Klassen gefunden
         plans = writer.plan_style(root, info, {"color": "#ff0000"}, cands)
-        assert plans and plans[0].kind == "tailwind" and "text-[#ff0000]" in plans[0].new            # Laravel nutzt Tailwind → Klassen statt Inline-Style
+        assert any(p.kind == "tailwind" and "text-[#ff0000]" in p.new for p in plans)                # Klassen wählbar; zuerst nur bei laufendem Vite
         assert any(p.kind == "inline" for p in plans)
         w.stop_any()
         assert pump(lambda: not w.runner.busy, 20)

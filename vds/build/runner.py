@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, Signal
 
 from ..project import ProjectSettings
+from . import phpdev
 from .languages import lang_for
 
 
@@ -145,6 +146,8 @@ class Runner(QObject):
         env.insert("PYTHONUNBUFFERED", "1")
         for k, v in self.project.env.items():
             env.insert(str(k), str(v))
+        cmd = phpdev.prepare(env, cmd)
+        phpdev.spring_static(env, Path(cwd))
         p.setProcessEnvironment(env)
         p.readyReadStandardOutput.connect(lambda: self._read(p, "stdout"))
         p.readyReadStandardError.connect(lambda: self._read(p, "stderr"))
