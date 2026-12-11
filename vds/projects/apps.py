@@ -5,7 +5,7 @@ WEB = ("laravel", "java-spring", "react-vite", "vue-vite", "next", "nuxt", "angu
 
 TECH_LABEL = {
     "laravel": "Laravel (PHP)", "java-spring": "Spring Boot (Java)", "react-vite": "React (TypeScript, Vite)", "vue-vite": "Vue 3 (TypeScript, Vite)",
-    "next": "Next.js", "nuxt": "Nuxt 3", "angular": "Angular", "py-qt": "Qt (Python, PySide6)", "java-swing": "Java Swing",
+    "next": "Next.js", "nuxt": "Nuxt 3", "angular": "Angular", "py-qt": "Qt (Python, PySide6)", "java-swing": "Java Swing", "cs-wpf": "C# WPF (XAML, Windows)",
 }
 
 # Was Claude über das jeweilige Grundgerüst wissen muss. Wichtig: Claude hat im Assistenten keine Shell – nichts kann installiert oder ausgeführt werden.
@@ -32,6 +32,10 @@ TECH_NOTES = {
              "importiere nur Namen, die es dort wirklich gibt.",
     "java-swing": "Technik: Java Swing, nur JDK-Standardbibliothek ohne Fremdpakete. Weitere Klassen dürfen als eigene .java-Dateien im Projektordner liegen; "
                   "gestartet wird Form1.java mit 'java Form1.java'.",
+    "cs-wpf": "Technik: C# mit WPF (.NET 8, net8.0-windows). Das Grundgerüst hat App.xaml und das Designer-Formular Form1 (Form1.xaml, Form1.Designer.cs, Form1.xaml.cs – die ersten beiden "
+              "werden vom Designer erzeugt und nicht von Hand geändert). Gestalte die Oberfläche selbst in XAML (eigene Fenster und UserControls als .xaml mit Code-Behind), Logik in eigenen "
+              ".cs-Klassen (MVVM mit eigenem ViewModel/RelayCommand, ohne Fremdpakete). Datenzugriff mit JSON-Dateien oder – wenn nötig – Microsoft.Data.Sqlite als PackageReference in der .csproj "
+              "(wird beim Bauen geladen). Du kannst keine Befehle ausführen. Nur Windows-APIs, die auch unter Wine laufen (kein WebView2, keine WMI). Start mit F5 bzw. 'dotnet run' unter Windows.",
 }
 
 GENERAL = ("Allgemein: Benutzeroberfläche auf Deutsch, aufgeräumt und modern, mit sinnvollen Beispieldaten, damit man sofort etwas sieht. Prüfe Eingaben und zeige verständliche Fehlermeldungen. "
@@ -65,11 +69,11 @@ APPS = [
         "Backend: Verwaltungsbereich unter /admin mit Anmeldung (ein Admin-Benutzer, Beispielpasswort in der README). Dort pflegt man Leistungen, Team, Referenzen und die Texte der Startseite "
         "(anlegen, bearbeiten, löschen, Reihenfolge) und sieht die eingegangenen Kontaktanfragen (Liste, Details, als gelesen markieren, löschen). Die öffentliche Seite liest alle Inhalte aus dem Backend. "
         "Lege Beispielinhalte an, damit die Seite sofort gefüllt ist."),
-    App("access", "Datenbank-Anwendung (MS-Access-Stil)", "Tabellen, Formulare, Abfragen und Berichte", ("py-qt",),
+    App("access", "Datenbank-Anwendung (MS-Access-Stil)", "Tabellen, Formulare, Abfragen und Berichte", ("py-qt", "cs-wpf"),
         "Baue eine Desktop-Datenbankanwendung im Stil von Microsoft Access mit SQLite. Funktionen: Tabellen anlegen und Spalten festlegen (Name, Typ, Pflichtfeld), Daten in einer "
         "bearbeitbaren Tabellenansicht pflegen, Formularansicht für einen Datensatz mit Blättern (erster/vorheriger/nächster/letzter), Abfragen mit SQL-Editor und Ergebnistabelle, "
         "Berichte als druckbare Ansicht mit Export als PDF, Import und Export von CSV. Liefere eine Beispieldatenbank „Kundenverwaltung“ (Kunden, Aufträge) mit Daten mit."),
-    App("filemanager", "Dateimanager", "Ordnerbaum, Dateiliste, Kopieren, Verschieben, Suche", ("py-qt", "java-swing"),
+    App("filemanager", "Dateimanager", "Ordnerbaum, Dateiliste, Kopieren, Verschieben, Suche", ("py-qt", "java-swing", "cs-wpf"),
         "Baue einen Dateimanager für den Desktop. Ordnerbaum links, Dateiliste rechts mit Name, Größe, Typ und Änderungsdatum (sortierbar), Adressleiste, Zurück/Vor/Hoch, Ordner neu laden. "
         "Aktionen: Öffnen (mit dem Standardprogramm), Kopieren, Ausschneiden, Einfügen, Umbenennen, neuer Ordner, Löschen (in den Papierkorb, wo möglich, vor dem Löschen nachfragen), "
         "Kontextmenü, Tastenkürzel (F2, Entf, Strg+C/X/V), Suchfeld zum Filtern der Liste und eine Statusleiste mit Anzahl und Größe der Auswahl."),

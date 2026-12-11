@@ -45,7 +45,7 @@ def test_page_offers_apps_and_only_matching_techs(dlg):
     choose(dlg, "browser", "py-qt")
     assert [dlg.tech.itemData(i) for i in range(dlg.tech.count())] == ["py-qt"] and "QtWebEngine" in dlg.desc.toPlainText()
     choose(dlg, "filemanager", "java-swing")
-    assert [dlg.tech.itemData(i) for i in range(dlg.tech.count())] == ["py-qt", "java-swing"]
+    assert [dlg.tech.itemData(i) for i in range(dlg.tech.count())] == ["py-qt", "java-swing", "cs-wpf"]
     assert dlg.eff is BY_ID["java-swing"] and "Swing" in dlg.desc.toPlainText() and dlg.next.isEnabled()
 
 
@@ -114,3 +114,25 @@ def test_template_list_filters_by_kind(qapp, tmp_path):
     d.f_kind.setCurrentText("Anwendung")
     assert [d.list.item(i).data(Qt.UserRole).id for i in range(d.list.count())] == ["app"]
     assert any(t.id == "app" for t in TEMPLATES)
+
+
+def test_wpf_is_a_technology_for_desktop_applications():
+    assert {"filemanager", "access"} <= {a.id for a in apps.APPS if "cs-wpf" in a.techs}
+    assert "cs-wpf" not in apps.BY_ID["browser"].techs and "cs-wpf" not in apps.BY_ID["cms"].techs
+    p = apps.prompt("filemanager", "cs-wpf")
+    assert "Dateimanager" in p and "WPF" in p and "XAML" in p and "WebView2" in p
+    from vds.projects import templates
+    assert "WPF" in templates.BY_ID["app"].description
+
+
+def test_wpf_selftest_builds_the_project_and_reports_compiler_errors(tmp_path):
+    import shutil
+    if not shutil.which("dotnet"):
+        pytest.skip("dotnet fehlt")
+    from vds.projects import selftest, templates
+    root, _, _ = templates.create_project(templates.BY_ID["cs-wpf"], "Probe", tmp_path, {"git": False, "readme": False})
+    assert selftest.detect(root, "csharp", "cs-wpf") == "dotnet"
+    assert selftest.check_project(root, "csharp", "cs-wpf") == []
+    (root / "Kaputt.cs").write_text("namespace Probe; class K { void M() { int x = \"text\"; } }\n")
+    errs = selftest.check_project(root, "csharp", "cs-wpf")
+    assert errs and "Kaputt.cs" in errs[0] and "CS0029" in errs[0]

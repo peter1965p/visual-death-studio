@@ -361,6 +361,11 @@ class NewProjectDialog(QDialog):
                 "java": "java", "shell": "bash"}.get(tpl.lang_id)
         if need and not shutil.which(need):
             return f"Hinweis: '{need}' ist auf diesem System nicht installiert – das Projekt wird erstellt, lässt sich aber erst nach der Installation ausführen."
+        if tpl.id == "cs-wpf":
+            from .. import winhost
+            miss = winhost.missing()
+            return ("Hinweis: WPF läuft nur unter Windows. Unter Linux startet F5 die App über den Windows-Host (Wine, nur bei Bedarf)."
+                    + (f" Es fehlt noch: {', '.join(miss)} – {winhost.install_hint()}" if miss else ""))
         if tpl.id == "cs-maui-gtk":
             return ("Hinweis: Das GTK4-Backend ist eine frühe Vorschau (dotnet/maui-labs, MIT). Benötigt gtk4 und libadwaita auf dem System; "
                     "die NuGet-Pakete werden beim ersten Start geladen.")

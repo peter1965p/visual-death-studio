@@ -171,7 +171,26 @@ def java_compile(root: Path) -> list:
     return [l.replace(str(root) + "/", "") for l in lines] or [r.stderr.strip()[:300]]
 
 
+def dotnet_build(root: Path) -> list:
+    """C#-Projekte (WPF): dotnet build; Meldungen im Format „Datei(Zeile,Spalte): error CSxxxx“."""
+    dotnet = shutil.which("dotnet")
+    if not dotnet or not any(root.glob("*.csproj")):
+        return []
+    env = {**os.environ, "MSBuildEnableWorkloadResolver": "false", "DOTNET_CLI_TELEMETRY_OPTOUT": "1"}
+    try:
+        r = subprocess.run([dotnet, "build", "-nologo", "-v", "q", "-o", tempfile.mkdtemp(prefix="vds-build-")], cwd=root, capture_output=True, text=True, timeout=600, env=env)
+    except subprocess.TimeoutExpired:
+        return ["dotnet build hat nach 10 Minuten nicht geantwortet (Netzwerk für NuGet?)."]
+    if r.returncode == 0:
+        return []
+    lines = sorted({re.sub(r"\s*\[[^\]]*\]\s*$", "", l).replace(str(root) + "/", "") for l in (r.stdout + "\n" + r.stderr).splitlines()
+                    if re.search(r": (error|Fehler) [A-Z]+\d+", l)})
+    return lines or [_tail(r.stdout + r.stderr)]
+
+
 def detect(root: Path, lang_id: str = "", template_id: str = "") -> str:
+    if template_id == "cs-wpf":
+        return "dotnet"
     if lang_id in ("python", "php") or template_id == "java-swing":
         return "java" if template_id == "java-swing" else lang_id
     if _files(root, ".py"):
@@ -197,6 +216,8 @@ def check_project(root: Path, lang_id: str = "", template_id: str = "", imports:
             errs = laravel_runtime(root)
     elif kind == "java":
         errs = java_compile(root)
+    elif kind == "dotnet":
+        errs = dotnet_build(root)
     return errs[:MAX_ERRORS]
 
 

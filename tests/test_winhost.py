@@ -11,6 +11,19 @@ from vds.projects import templates
 WPF_CSPROJ = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF></PropertyGroup></Project>'
 
 
+def make_ttf(family: str) -> bytes:
+    """Kleinste gültige Verzeichnisstruktur einer TrueType-Datei: eine name-Tabelle und eine Dummy-Tabelle."""
+    import struct
+    from vds.winhost import fonts
+    name = fonts._build_name({0: "Copyright", 1: family, 2: "Regular", 4: family, 6: family.replace(" ", ""), 16: family})
+    dummy = b"GLYF-DUMMY"
+    head = struct.pack(">4sHHHH", b"\0\1\0\0", 2, 32, 1, 0)
+    off_name = 12 + 32
+    off_dummy = off_name + len(name) + (-len(name) % 4)
+    d = head + struct.pack(">4sIII", b"glyf", 0, off_dummy, len(dummy)) + struct.pack(">4sIII", b"name", 0, off_name, len(name))
+    return d + name + b"\0" * (-len(name) % 4) + dummy
+
+
 @pytest.fixture(autouse=True)
 def isolated_prefix(tmp_path, monkeypatch):
     root = tmp_path / "winhost"
@@ -40,16 +53,40 @@ def test_setup_reports_missing_tools_with_install_hint(monkeypatch):
     assert winhost.missing() == ["wine", "dotnet (SDK 8 oder neuer)"]
 
 
-def test_link_fonts_is_idempotent(tmp_path, monkeypatch):
-    fonts = tmp_path / "fonts"
-    fonts.mkdir()
-    for n in ("DejaVuSans.ttf", "LiberationSans-Regular.ttf", "Other.ttf"):
-        (fonts / n).write_bytes(b"x")
-    monkeypatch.setattr(winhost, "FONT_DIRS", (str(fonts),))
-    assert winhost.link_fonts() == 2
-    assert winhost.link_fonts() == 0
-    target = winhost.PREFIX / "drive_c" / "windows" / "Fonts"
-    assert sorted(p.name for p in target.iterdir()) == ["DejaVuSans.ttf", "LiberationSans-Regular.ttf"]
+def test_font_aliases_are_created_once_and_registered(tmp_path, monkeypatch):
+    src = tmp_path / "fonts"
+    src.mkdir()
+    for n in ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans-Oblique.ttf", "DejaVuSans-BoldOblique.ttf"):
+        (src / n).write_bytes(make_ttf("DejaVu Sans"))
+    monkeypatch.setattr(winhost.fonts, "DIRS", (str(src),))
+    made = winhost.link_fonts()
+    assert made > 0 and (winhost.fonts_dir() / "Verdana-Regular.ttf").is_file() and (winhost.fonts_dir() / "SegoeUI-BoldItalic.ttf").is_file()
+    assert winhost.link_fonts() == 0                                              # zweiter Lauf legt nichts neu an
+    calls = []
+    monkeypatch.setattr(winhost.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())
+    assert winhost.register_fonts() and calls and calls[0][:3] == ["wine", "regedit", "/S"]
+    reg = (winhost.ROOT / "fonts.reg").read_text()
+    assert '"Verdana (TrueType)"="C:\\\\windows\\\\Fonts\\\\Verdana-Regular.ttf"' in reg and '"Segoe UI Bold Italic (TrueType)"' in reg
+    calls.clear()
+    assert winhost.register_fonts() and not calls                                 # unverändert: nichts erneut eintragen
+
+
+def test_rename_rewrites_family_and_style_names(tmp_path):
+    from vds.winhost import fonts
+    src, dst = tmp_path / "a.ttf", tmp_path / "b.ttf"
+    src.write_bytes(make_ttf("Original Sans"))
+    fonts.rename(src, dst, "Verdana", "Bold Italic")
+    data = dst.read_bytes()
+    import struct
+    n = struct.unpack(">H", data[4:6])[0]
+    tables = {data[12 + 16 * i: 16 + 16 * i]: struct.unpack(">II", data[20 + 16 * i: 28 + 16 * i]) for i in range(n)}
+    off, ln = tables[b"name"]
+    names = fonts._name_strings(data[off: off + ln])
+    assert names[1] == "Verdana" and names[2] == "Bold Italic" and names[4] == "Verdana Bold Italic" and names[6] == "Verdana-BoldItalic" and 16 not in names
+    assert b"GLYF-DUMMY" in data                                                   # übrige Tabellen bleiben unverändert erhalten
+    with pytest.raises(ValueError):
+        (tmp_path / "x.ttf").write_bytes(b"kein Font")
+        fonts.rename(tmp_path / "x.ttf", tmp_path / "y.ttf", "A", "Regular")
 
 
 def test_run_rejects_non_wpf_and_missing_projects(tmp_path):

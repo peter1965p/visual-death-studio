@@ -11,14 +11,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import fonts
+
 ROOT = Path(os.environ.get("VDS_WINHOST_DIR") or Path.home() / ".cache" / "vds" / "winhost")
 PREFIX = ROOT / "prefix"
 APPS = ROOT / "apps"
-FONT_DIRS = ("/usr/share/fonts/TTF", "/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/liberation",
-             "/usr/share/fonts/truetype/liberation", "/usr/share/fonts/liberation-fonts", "/usr/share/fonts/noto")
-FONT_PATTERNS = ("DejaVu*.ttf", "Liberation*.ttf", "NotoSans-*.ttf")
-# Bekannte Grenze von Wine: die Monatsansicht von Calendar (CalendarWidget) bricht beim Zeichnen ab, alles andere im Designer läuft.
-KNOWN_LIMITS = ("Calendar (Monatsansicht)",)
 
 INSTALL_HINTS = {
     "pacman": "sudo pacman -S --needed wine wine-mono dotnet-sdk-8.0 dotnet-runtime-8.0 dotnet-targeting-pack-8.0",
@@ -82,24 +79,42 @@ def status() -> dict:
 
 
 STAMP = ".vds-winhost"
+FONT_KEY = r"HKEY_LOCAL_MACHINE\Software\Microsoft\Windows NT\CurrentVersion\Fonts"
+
+
+def fonts_dir() -> Path:
+    return PREFIX / "drive_c" / "windows" / "Fonts"
+
+
+def register_fonts(log=say) -> bool:
+    """Trägt die Schriften aus C:\\Windows\\Fonts in die Registry des Prefix ein (einmalig, per .reg-Datei).
+    Nur so sieht WPF sie – es liest die Windows-Schriftenliste aus der Registry, nicht den Ordner."""
+    files = sorted(p for p in fonts_dir().glob("*.ttf") if not p.is_symlink())
+    marker = fonts_dir() / ".registriert"
+    digest = "\n".join(p.name for p in files)
+    if not files or (marker.is_file() and marker.read_text() == digest):
+        return True
+    lines = ["Windows Registry Editor Version 5.00", "", f"[{FONT_KEY}]"]
+    for p in files:
+        family, _, style = p.stem.partition("-")
+        label = {"Regular": "", "Bold": " Bold", "Italic": " Italic", "BoldItalic": " Bold Italic"}.get(style, f" {style}")
+        shown = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", family) if " " not in family else family
+        lines.append(f'"{shown}{label} (TrueType)"="C:\\\\windows\\\\Fonts\\\\{p.name}"')
+    reg = ROOT / "fonts.reg"
+    reg.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    r = subprocess.run(["wine", "regedit", "/S", str(reg)], env=env(), capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        log("Schriften ließen sich nicht in die Registry eintragen:\n" + (r.stderr or r.stdout)[-400:])
+        return False
+    marker.write_text(digest)
+    return True
 
 
 def link_fonts() -> int:
-    """WPF liest Schriften nur aus C:\\Windows\\Fonts. Wine bringt kaum welche mit, deshalb werden vorhandene Linux-Schriften verlinkt."""
-    target = PREFIX / "drive_c" / "windows" / "Fonts"
-    target.mkdir(parents=True, exist_ok=True)
-    n = 0
-    for d in FONT_DIRS:
-        for pat in FONT_PATTERNS:
-            for f in sorted(Path(d).glob(pat)):
-                link = target / f.name
-                if not link.exists() and not link.is_symlink():
-                    try:
-                        link.symlink_to(f)
-                        n += 1
-                    except OSError:
-                        pass
-    return n
+    """WPF bricht unter Wine hart ab, sobald ein Text eine nicht vorhandene Schriftfamilie verlangt (z. B. Verdana in der Wochentagszeile
+    des Kalenders). Legt die üblichen Windows-Familiennamen (Arial, Segoe UI, Verdana, Calibri, Consolas …) als umbenannte Kopien vorhandener
+    Linux-Schriften an. Rückgabe: Anzahl neuer Dateien."""
+    return fonts.install_aliases(fonts_dir())
 
 
 def setup(log=say) -> bool:
@@ -130,7 +145,9 @@ def setup(log=say) -> bool:
     stamp.write_text(version + "\n")
     n = link_fonts()
     if n:
-        log(f"{n} Schriften in den Prefix verlinkt.")
+        log(f"{n} Windows-Schriftnamen im Prefix angelegt.")
+    if not register_fonts(log):
+        return False
     stop()
     return True
 
