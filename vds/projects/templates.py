@@ -107,6 +107,27 @@ MAUI_FILES = {
                      "    protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();\n}\n",
 }
 
+CSPROJ_WPF = """<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>__ID__</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>
+"""
+WPF_FILES = {
+    "__NAME__.csproj": CSPROJ_WPF,
+    "App.xaml": '<Application x:Class="__ID__.App"\n             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"\n'
+                '             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"\n             StartupUri="Form1.xaml">\n</Application>\n',
+    "App.xaml.cs": "namespace __ID__;\n\npublic partial class App : System.Windows.Application\n{\n}\n",
+}
+
 TEMPLATES = [
     Template("claude", "Mit Claude erstellen", "Beschreibe dein Projekt in eigenen Worten – Claude legt Struktur und Code an.",
              "Beliebig", "claude", "KI", {}, "", ("git",)),
@@ -162,6 +183,10 @@ TEMPLATES = [
     Template("cs-maui", ".NET MAUI-App (C#, XAML)",
              "Mobile/Desktop-App für Android, iOS, Windows und macOS. Unter Linux braucht der Android-Build den Workload maui-android; Linux-Desktop nur über ein experimentelles GTK4-Backend.",
              "C#", "csharp", "Mobil", MAUI_FILES, "MainPage.xaml.cs", ("git", "readme")),
+    Template("cs-wpf", "C#-Fensteranwendung (WPF, mit Designer)",
+             "WPF-Fenster mit visuellem Formular (Form1): Controls und Layouts im Designer, Ereignisse als partielle Methoden. Läuft unter Windows; "
+             "unter Linux startet F5 die App über das Windows-Host-Modul (Wine), das nur dann geladen wird.",
+             "C#", "csharp", "Desktop", WPF_FILES, "Form1.form.json", ("git", "readme"), form_target="wpf"),
     Template("cs-maui-gtk", ".NET MAUI-App für Linux (GTK4, experimentell)",
              "Echte MAUI-App für den Linux-Desktop über das GTK4-Backend von dotnet/maui-labs – ohne Workload, per 'dotnet run'.",
              "C#", "csharp", "Desktop", maui_gtk_files, "MainPage.cs", ("git", "readme", "essentials")),
@@ -226,6 +251,12 @@ def _demo_form(root: Path, t: Template, name: str):
         user.write_text(user.read_text(encoding="utf-8").replace(f"protected void {h[0]}() {{\n    }}", f'protected void {h[0]}() {{\n        label1.setText("Button geklickt!");\n    }}'),
                         encoding="utf-8")
         return [f"  + {p.name}" for p in (folder / "Form1.form.json", folder / "Form1Base.java", user)]
+    if t.form_target == "wpf":
+        h = targets.handler(model, model["controls"][1])
+        targets.add_handler(user, model, *h)
+        user.write_text(user.read_text(encoding="utf-8").replace(f"partial void {h[0]}()\n    {{\n    }}", f'partial void {h[0]}()\n    {{\n        label1.Text = "Button geklickt!";\n    }}'),
+                        encoding="utf-8")
+        return [f"  + {n}" for n in ("Form1.form.json", "Form1.xaml", "Form1.Designer.cs", "Form1.xaml.cs")]
     return [f"  + {(folder / n).relative_to(root).as_posix()}" for n in ("Form1.form.json", user.name)]
 
 

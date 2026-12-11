@@ -55,7 +55,7 @@ from .docks.terminal import TerminalWidget
 from .docks.tools import Breakpoints, Toolbox
 from .editor import code_editor
 from .editor.code_editor import set_default_font
-from .editor.documents import FORM_SUFFIX, Documents
+from .editor.documents import FORM_SUFFIX, Documents, form_of
 from . import __version__, options, updater
 from .icons import icon
 from .theme import C, apply_palette, stylesheet
@@ -1133,8 +1133,8 @@ class MainWindow(QMainWindow):
         Den Code zeigt F7 (Ansicht → Code anzeigen)."""
         if path.suffix.lower() in DB_SUFFIXES:
             return self.open_database(path)
-        form = path.with_name(path.stem + FORM_SUFFIX)
-        if path.suffix in (".py", ".java", ".tsx", ".vue") and form.is_file():
+        form = form_of(path)
+        if path.suffix in (".py", ".java", ".tsx", ".vue", ".cs", ".xaml") and form.is_file():
             return self.docs.open(form)
         return self.docs.open(path)
 
@@ -1753,7 +1753,7 @@ class MainWindow(QMainWindow):
     def view_designer(self):
         d = self.docs.current_doc()
         if d and d.kind == "code":
-            f = d.path.with_name(d.path.stem + FORM_SUFFIX)
+            f = form_of(d.path)
             if f.exists():
                 self.docs.open(f)
 

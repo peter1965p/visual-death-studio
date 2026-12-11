@@ -12,6 +12,12 @@ from .code_editor import CodeEditor
 FORM_SUFFIX = ".form.json"
 
 
+def form_of(path: Path) -> Path:
+    """Zu einer Codedatei gehöriges Formular: Form1.py -> Form1.form.json, Form1.xaml.cs (WPF) -> Form1.form.json."""
+    stem = path.name[: -len(".xaml.cs")] if path.name.endswith(".xaml.cs") else path.stem
+    return path.with_name(stem + FORM_SUFFIX)
+
+
 class Document:
     def __init__(self, path: Path, view, kind: str):
         self.path, self.view, self.kind = path, view, kind
@@ -82,8 +88,8 @@ class Documents(QTabWidget):
         m = QMenu(self)
         if doc.kind == "form" and doc.run_target:
             m.addAction("Code anzeigen", lambda: (doc.save(), self.open(doc.run_target)))
-        elif doc.kind == "code" and doc.path.with_name(doc.path.stem + FORM_SUFFIX).is_file():
-            m.addAction("Designer anzeigen", lambda: self.open(doc.path.with_name(doc.path.stem + FORM_SUFFIX)))
+        elif doc.kind == "code" and form_of(doc.path).is_file():
+            m.addAction("Designer anzeigen", lambda: self.open(form_of(doc.path)))
         m.addAction("Schließen", lambda: self.close_tab(self.indexOf(doc.view)))
         m.exec(self.tabBar().mapToGlobal(pos))
 

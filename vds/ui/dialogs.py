@@ -228,6 +228,12 @@ def suggest_target(root: Path) -> str:
         pass
     if any(root.glob("*.java")) or (root / "src").is_dir() and any((root / "src").rglob("*.java")):
         return "java-swing"
+    for proj in root.glob("*.csproj"):
+        try:
+            if "<UseWPF>true</UseWPF>" in proj.read_text(encoding="utf-8", errors="replace"):
+                return "wpf"
+        except OSError:
+            pass
     return "python-qt"
 
 

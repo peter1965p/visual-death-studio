@@ -13,7 +13,7 @@ import pytest
 from conftest import needs
 from vds.designer import codegen, targets
 from vds.designer.controls import BY_TYPE, SPECS, new_props
-from vds.designer.targets import swing, web
+from vds.designer.targets import swing, web, wpf
 
 
 def ctl(ctype, name, x, y, w=None, h=None, **extra):
@@ -89,9 +89,9 @@ def tsc(webtools, source: str) -> str:
 
 # --- Zielverwaltung --------------------------------------------------------------------------------
 def test_target_registry_and_user_files(tmp_path):
-    assert set(targets.TARGETS) == {"python-qt", "java-swing", "react", "vue", "angular"}
+    assert set(targets.TARGETS) == {"python-qt", "java-swing", "react", "vue", "angular", "wpf"}
     f = tmp_path / "Form-1.form.json"
-    for t, name in (("python-qt", "Form-1.py"), ("java-swing", "Form_1.java"), ("react", "Form-1.tsx"), ("vue", "Form-1.vue"), ("angular", "form-1.component.ts")):
+    for t, name in (("python-qt", "Form-1.py"), ("java-swing", "Form_1.java"), ("react", "Form-1.tsx"), ("vue", "Form-1.vue"), ("angular", "form-1.component.ts"), ("wpf", "Form_1.xaml.cs")):
         assert targets.user_file(f, {"target": t}).name == name
     assert targets.target_of({}) == "python-qt" and targets.target_of({"target": "cobol"}) == "python-qt"        # alte Dateien und Unsinn → Python/Qt
     assert targets.supports({"target": "react"}, "Button") and not targets.supports({"target": "react"}, "FontDialog")
@@ -421,3 +421,65 @@ def test_web_form_picks_the_start_script_when_there_is_no_dev_script(qapp, pump,
         w.stop_any(); pump(lambda: not w.runner.busy, 20)
     finally:
         w.docs.close_all(); w.close()
+
+
+# --- C# WPF ------------------------------------------------------------------------------------------
+CSPROJ = """<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting><RootNamespace>Probe</RootNamespace><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>
+"""
+
+
+def test_wpf_xaml_layout_events_and_escaping(tmp_path):
+    (tmp_path / "Probe.csproj").write_text(CSPROJ)
+    user = codegen.write_files(tmp_path / "Form1.form.json", sample("wpf"))
+    assert user.name == "Form1.xaml.cs"
+    xaml = (tmp_path / "Form1.xaml").read_text()
+    assert 'x:Class="Probe.Form1"' in xaml                                          # Namensraum aus der .csproj
+    assert '<StackPanel Orientation="Vertical"' in xaml and 'Header="Optionen"' in xaml and "<TabControl" in xaml and 'Header="Zwei"' in xaml
+    assert "Canvas.Left=\"16\"" in xaml and 'Click="button1_Click"' in xaml
+    assert "Sonder &quot;zeichen&quot; &lt;b&gt; {x}" in xaml                        # Zeichen maskiert; „{“ nur am Anfang ist Markup
+    des = (tmp_path / "Form1.Designer.cs").read_text()
+    assert "partial void button1Clicked();" in des and "checkBox1Toggled(((System.Windows.Controls.Primitives.ToggleButton)sender).IsChecked == true)" in des
+    assert "ReferenceEquals(e.OriginalSource, sender)" in des and "numericUpDown1ValueChanged((int)((NumericBox)sender).Value)" in des
+    assert (tmp_path / "VdsControls.cs").exists() and 'xmlns:vds="clr-namespace:Probe"' in xaml
+    text = user.read_text()
+    user.write_text(text.replace("InitializeComponent();", "InitializeComponent(); // eigener Code"))
+    codegen.write_files(tmp_path / "Form1.form.json", sample("wpf"))                 # erneutes Speichern lässt die Benutzerdatei in Ruhe
+    assert "eigener Code" in user.read_text()
+
+
+def test_wpf_leading_brace_is_not_markup_and_dialog_filters():
+    assert wpf.q("{Binding x}") == "{}{Binding x}" and wpf.q("a & b") == "a &amp; b"
+    assert wpf.qt_filter("Text (*.txt *.md);;Alle Dateien (*)") == "Text|*.txt;*.md|Alle Dateien|*.*"
+    assert wpf.qt_filter("") == "Alle Dateien|*.*"
+
+
+def test_wpf_handler_stub_is_added_once_and_found(tmp_path):
+    user = tmp_path / "Form1.xaml.cs"
+    user.write_text(wpf.user_source("Form1", "Probe"))
+    h = targets.handler({"target": "wpf"}, comp("CheckBox"))
+    assert h == ("checkBox1Toggled", "bool isChecked")
+    line = targets.add_handler(user, {"target": "wpf"}, *h)
+    assert targets.add_handler(user, {"target": "wpf"}, *h) == line
+    assert user.read_text().count("partial void checkBox1Toggled(bool isChecked)") == 1
+    assert targets.handler({"target": "wpf"}, comp("Label")) is None
+
+
+def test_wpf_unsupported_controls_are_reported():
+    miss = " ".join(targets.unsupported(every_control("wpf")))
+    assert "fontDialog1" in miss and "colorDialog1" in miss and "dataNavigator1" in miss and "button1" not in miss
+
+
+@needs("dotnet")
+def test_wpf_every_supported_control_and_dialog_compiles(tmp_path):
+    (tmp_path / "Probe.csproj").write_text(CSPROJ)
+    codegen.write_files(tmp_path / "All.form.json", every_control("wpf"))
+    codegen.write_files(tmp_path / "Form1.form.json", sample("wpf"))
+    env = {**os.environ, "MSBuildEnableWorkloadResolver": "false", "DOTNET_CLI_TELEMETRY_OPTOUT": "1"}
+    r = subprocess.run(["dotnet", "build", "-c", "Release", "-nologo", "-v", "q"], cwd=tmp_path, capture_output=True, text=True, env=env, timeout=600)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-1000:]
+    assert " warning " not in r.stdout.lower().replace("0 warn", "")

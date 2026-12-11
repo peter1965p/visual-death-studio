@@ -2,6 +2,7 @@
 
 Liest nur Dateien und führt nichts aus; die Befehle laufen erst, wenn jemand sie anklickt. Ein Ordner kann mehreres zugleich sein
 (Laravel + Vite + Docker), und Unterprojekte wie frontend/ oder packages/* werden mit erkannt."""
+import sys
 import json
 import re
 import shutil
@@ -339,6 +340,11 @@ def _dotnet(s: _Scan):
         if "<OutputType>Exe" in text or "<OutputType>WinExe" in text or 'Sdk="Microsoft.NET.Sdk.Web"' in text:
             rel = proj.relative_to(s.dir).as_posix()
             server = 'Sdk="Microsoft.NET.Sdk.Web"' in text
+            if "<UseWPF>true</UseWPF>" in text.replace(" ", "") and sys.platform != "win32":
+                from ..winhost import run_command                  # WPF läuft nur unter Windows: unter Linux über den schlanken Windows-Host (Wine)
+                s.add(f"WPF starten ({proj.stem}, Windows-Host)", run_command(proj.resolve()), "run", ".NET", primary=first, tool=sys.executable)
+                first = False
+                continue
             s.add(f"dotnet run ({proj.stem})", f"dotnet run --project {rel}", "server" if server else "run", ".NET", primary=first)
             s.add(f"dotnet watch ({proj.stem})", f"dotnet watch --project {rel}", "server", ".NET")
             first = False

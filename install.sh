@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installiert Visual Death Studio für den aktuellen Benutzer: virtuelle Umgebung, Starter im Terminal und Eintrag im Anwendungsmenü.
-# Es wird nichts mit Administratorrechten ausgeführt und nichts außerhalb von $HOME (bzw. --prefix) geschrieben.
+# Es wird nichts mit Administratorrechten ausgeführt und nichts außerhalb von $HOME (bzw. --prefix) geschrieben –
+# Ausnahme: mit --wpf (nach Rückfrage) installiert der Paketmanager per sudo Wine und das .NET-SDK für den WPF-Windows-Host.
 set -euo pipefail
 
 ID="visual-death-studio"
@@ -9,6 +10,7 @@ PREFIX="${PREFIX:-$HOME/.local}"
 VENV="$SRC/venv"
 DESKTOP=1
 RECREATE=0
+WPF=ask
 
 usage() {
     cat <<USAGE
@@ -18,6 +20,8 @@ Aufruf: ./install.sh [Optionen]
   --venv DIR      Ort der virtuellen Python-Umgebung, Standard: <dieser Ordner>/venv
   --no-desktop    Keinen Eintrag im Anwendungsmenü anlegen
   --recreate      Virtuelle Umgebung löschen und neu anlegen (nur, wenn sie von diesem Skript stammt)
+  --wpf           Windows-Host für WPF einrichten: fehlende Pakete (Wine, .NET-SDK) per sudo installieren, dann Wine-Prefix anlegen
+  --no-wpf        WPF-Windows-Host nicht einrichten (kein Rückfragen)
   -h, --help      Diese Hilfe
 
 Entfernen: ./uninstall.sh
@@ -30,6 +34,8 @@ while [ $# -gt 0 ]; do
         --venv) VENV="${2:?--venv braucht einen Ordner}"; shift 2 ;;
         --no-desktop) DESKTOP=0; shift ;;
         --recreate) RECREATE=1; shift ;;
+        --wpf) WPF=yes; shift ;;
+        --no-wpf) WPF=no; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unbekannte Option: $1" >&2; usage >&2; exit 2 ;;
     esac
@@ -121,6 +127,35 @@ hint java "Java" jdk-openjdk
 hint php "PHP" php
 hint claude "Claude-Chat und -Vervollständigung (Claude Code CLI)" "-"
 echo "  Alles Weitere zeigt das Programm unter Hilfe → Installierte Werkzeuge prüfen."
+
+# --- 5. WPF-Windows-Host (Wine) ---------------------------------------------------------------
+# WPF-Projekte laufen nur unter Windows. Der Windows-Host startet sie unter Linux über Wine – nur bei Bedarf (F5), nichts im Leerlauf.
+if [ "$WPF" != no ]; then
+    step "WPF-Windows-Host (Wine + .NET-SDK)"
+    PKGS=""; CMD=""
+    if command -v pacman >/dev/null 2>&1; then CMD="sudo pacman -S --needed"; PKGS="wine wine-mono dotnet-sdk-8.0 dotnet-runtime-8.0 dotnet-targeting-pack-8.0"
+    elif command -v apt >/dev/null 2>&1; then CMD="sudo apt install"; PKGS="wine64 dotnet-sdk-8.0"
+    elif command -v dnf >/dev/null 2>&1; then CMD="sudo dnf install"; PKGS="wine dotnet-sdk-8.0"
+    elif command -v zypper >/dev/null 2>&1; then CMD="sudo zypper install"; PKGS="wine dotnet-sdk-8.0"
+    fi
+    if ! command -v wine >/dev/null 2>&1 || ! command -v dotnet >/dev/null 2>&1; then
+        if [ -z "$CMD" ]; then
+            warn "wine und das .NET-8-SDK fehlen – bitte über den Paketmanager installieren; danach: $VENV/bin/python -m vds.winhost setup"
+        else
+            ANSWER=n
+            if [ "$WPF" = yes ]; then ANSWER=y
+            elif [ -t 0 ]; then read -r -p "  Wine und .NET-SDK fehlen. Jetzt installieren ($CMD $PKGS)? [j/N] " ANSWER || ANSWER=n
+            else warn "wine/dotnet fehlen – später nachholen mit: ./install.sh --wpf"; fi
+            case "$ANSWER" in
+                y|Y|j|J) $CMD $PKGS || warn "Die Paketinstallation ist fehlgeschlagen – Befehl: $CMD $PKGS" ;;
+            esac
+        fi
+    fi
+    if command -v wine >/dev/null 2>&1 && command -v dotnet >/dev/null 2>&1; then
+        ( cd "$SRC" && "$VENV/bin/python" -m vds.winhost setup ) && ok "Windows-Host bereit (Prefix unter ~/.cache/vds/winhost, Start: F5 im WPF-Projekt)" \
+            || warn "Der Windows-Host ließ sich nicht einrichten – Details: cd $SRC && $VENV/bin/python -m vds.winhost setup"
+    fi
+fi
 
 printf '\n%sFertig.%s Starten mit: %s%s%s' "$G$B" "$N" "$B" "$ID" "$N"
 [ "$DESKTOP" = 1 ] && printf '  (oder im Anwendungsmenü: Visual Death Studio)'

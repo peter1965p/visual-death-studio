@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from ..controls import BY_TYPE
-from . import base, swing, web
+from . import base, swing, web, wpf
 
 DEFAULT = "python-qt"
 # id -> (Anzeigename, Endung der Benutzerdatei, unterstützte Controls | None = alle)
@@ -12,9 +12,11 @@ TARGETS = {
     "react": ("React + TypeScript (.tsx)", ".tsx", web.SUPPORTED),
     "vue": ("Vue 3 (.vue)", ".vue", web.SUPPORTED),
     "angular": ("Angular (eigenständige Komponente, .ts)", ".component.ts", web.SUPPORTED),
+    "wpf": ("C# – WPF (XAML)", ".xaml.cs", wpf.SUPPORTED),
 }
 LABELS = {i: t[0] for i, t in TARGETS.items()}
 WEB = ("react", "vue", "angular")
+COMPONENTS = {"java-swing": swing.COMPONENTS, "wpf": wpf.COMPONENTS, "react": web.COMPONENTS, "vue": web.COMPONENTS, "angular": web.COMPONENTS}
 
 
 def target_of(model: dict) -> str:
@@ -32,6 +34,8 @@ def user_file(form_path: Path, model: dict) -> Path:
         return form_path.parent / f"{swing.names(stem)[0]}.java"
     if t == "angular":
         return form_path.parent / web.angular_names(stem)[0]
+    if t == "wpf":
+        return form_path.parent / f"{wpf.names(stem)}.xaml.cs"
     return form_path.parent / f"{stem}{TARGETS[t][1]}"
 
 
@@ -41,7 +45,7 @@ def unsupported(model: dict) -> list:
     sup = TARGETS[t][2]
     if sup is None:
         return []
-    comps = web.COMPONENTS if t in WEB else swing.COMPONENTS
+    comps = COMPONENTS[t]
     return base.unsupported(model, sup) + [f"{c['name']} ({c['type']})" for c in model.get("components", []) if c["type"] not in comps]
 
 
@@ -50,13 +54,15 @@ def supports(model: dict, ctype: str) -> bool:
     sup = TARGETS[t][2]
     if sup is None:
         return True
-    return ctype in (web.COMPONENTS if t in WEB else swing.COMPONENTS) if BY_TYPE[ctype].component else ctype in sup
+    return ctype in COMPONENTS[t] if BY_TYPE[ctype].component else ctype in sup
 
 
 def write(form_path: Path, model: dict) -> Path:
     t = target_of(model)
     if t == "java-swing":
         return swing.write(form_path, model)
+    if t == "wpf":
+        return wpf.write(form_path, model)
     return web.write(form_path, model, t)
 
 
@@ -70,10 +76,15 @@ def handler(model: dict, control: dict):
         probe = {"Button": "", "CheckBox": "boolean checked", "RadioButton": "boolean checked", "ComboBox": "int index", "NumericUpDown": "int value",
                  "TrackBar": "int value", "TabWidget": "int index", "TextBox": "String text", "ListBox": ""}
         return (name, probe[control["type"]]) if control["type"] in probe else None
+    if t == "wpf":
+        return wpf.handler_of(control)
     if t in WEB:
         return (name, "") if control["type"] in web.EVENT_DOM else None
     return None
 
 
 def add_handler(user_file: Path, model: dict, name: str, params: str) -> int:
-    return swing.add_handler(user_file, name, params) if target_of(model) == "java-swing" else 1
+    t = target_of(model)
+    if t == "java-swing":
+        return swing.add_handler(user_file, name, params)
+    return wpf.add_handler(user_file, name, params) if t == "wpf" else 1
