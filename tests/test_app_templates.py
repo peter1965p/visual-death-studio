@@ -3,6 +3,7 @@ import os
 import time
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
 from vds.projects import apps
@@ -136,3 +137,13 @@ def test_wpf_selftest_builds_the_project_and_reports_compiler_errors(tmp_path):
     (root / "Kaputt.cs").write_text("namespace Probe; class K { void M() { int x = \"text\"; } }\n")
     errs = selftest.check_project(root, "csharp", "cs-wpf")
     assert errs and "Kaputt.cs" in errs[0] and "CS0029" in errs[0]
+
+
+def test_wpf_is_offered_as_project_type_and_stays_under_desktop(dlg):
+    items = [dlg.f_kind.itemText(i) for i in range(dlg.f_kind.count())]
+    assert "WPF" in items and "Desktop" in items
+    dlg.f_kind.setCurrentIndex(items.index("WPF"))
+    ids = [dlg.list.item(i).data(Qt.UserRole).id for i in range(dlg.list.count())]
+    assert ids == ["cs-wpf"]
+    dlg.f_kind.setCurrentIndex(items.index("Desktop"))
+    assert "cs-wpf" in [dlg.list.item(i).data(Qt.UserRole).id for i in range(dlg.list.count())]

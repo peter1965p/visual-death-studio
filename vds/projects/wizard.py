@@ -104,7 +104,7 @@ class TemplateDelegate(QStyledItemDelegate):
         f.setBold(False); f.setPointSize(9); p.setFont(f); p.setPen(QColor(tc("#9d9d9d")))
         p.drawText(QRect(r.x() + 66, r.y() + 29, r.width() - 80, 18), Qt.AlignVCenter, t.description)
         x = r.x() + 66
-        for tag in (t.lang, t.kind):
+        for tag in (t.lang, t.kind, *t.tags):
             w = p.fontMetrics().horizontalAdvance(tag) + 14
             p.setPen(QColor(tc("#5a5a5e"))); p.setBrush(Qt.NoBrush)
             p.drawRoundedRect(x, r.y() + 49, w, 16, 3, 3)
@@ -159,7 +159,7 @@ class NewProjectDialog(QDialog):
         self.search = QLineEdit(placeholderText="Nach Vorlagen suchen (Alt+S)")
         self.f_lang, self.f_kind = QComboBox(), QComboBox()
         self.f_lang.addItem("Alle Sprachen"); self.f_kind.addItem("Alle Projekttypen")
-        self.f_lang.addItems(sorted({t.lang for t in TEMPLATES})); self.f_kind.addItems(sorted({t.kind for t in TEMPLATES}))
+        self.f_lang.addItems(sorted({t.lang for t in TEMPLATES})); self.f_kind.addItems(sorted({t.kind for t in TEMPLATES} | {g for t in TEMPLATES for g in t.tags}))
         row.addWidget(self.search, 3); row.addWidget(self.f_lang, 1); row.addWidget(self.f_kind, 1)
         lay.addLayout(row)
         self.list = QListWidget(); self.list.setItemDelegate(TemplateDelegate(self.list)); self.list.setVerticalScrollMode(QListWidget.ScrollPerPixel)
@@ -175,7 +175,7 @@ class NewProjectDialog(QDialog):
         kind = self.f_kind.currentText() if self.f_kind.currentIndex() else None
         self.list.clear()
         for t in TEMPLATES:
-            if (lang and t.lang != lang) or (kind and t.kind != kind) or q not in f"{t.name} {t.description} {t.lang} {t.kind}".lower():
+            if (lang and t.lang != lang) or (kind and t.kind != kind and kind not in t.tags) or q not in f"{t.name} {t.description} {t.lang} {t.kind} {' '.join(t.tags)}".lower():
                 continue
             it = QListWidgetItem(); it.setData(Qt.UserRole, t); self.list.addItem(it)
         if self.list.count():

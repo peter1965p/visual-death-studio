@@ -186,7 +186,7 @@ TEMPLATES = [
     Template("cs-wpf", "C#-Fensteranwendung (WPF, mit Designer)",
              "WPF-Fenster mit visuellem Formular (Form1): Controls und Layouts im Designer, Ereignisse als partielle Methoden. Läuft unter Windows; "
              "unter Linux startet F5 die App über das Windows-Host-Modul (Wine), das nur dann geladen wird.",
-             "C#", "csharp", "Desktop", WPF_FILES, "Form1.form.json", ("git", "readme"), form_target="wpf"),
+             "C#", "csharp", "Desktop", WPF_FILES, "Form1.form.json", ("git", "readme"), tags=("WPF",), form_target="wpf"),
     Template("cs-maui-gtk", ".NET MAUI-App für Linux (GTK4, experimentell)",
              "Echte MAUI-App für den Linux-Desktop über das GTK4-Backend von dotnet/maui-labs – ohne Workload, per 'dotnet run'.",
              "C#", "csharp", "Desktop", maui_gtk_files, "MainPage.cs", ("git", "readme", "essentials")),
