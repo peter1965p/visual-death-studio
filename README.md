@@ -6,8 +6,8 @@
 
 Inspiriert von Visual Studio, aber mit eigenem Design: Formular-Designer, visueller Web-Editor, Debugger, IntelliSense und Claude-Anbindung in einem Programm.
 
-[![Release](https://img.shields.io/github/v/release/peter1965p/visual-death-studio?color=b44cff&label=Release)](https://github.com/peter1965p/visual-death-studio/releases)
-![Python](https://img.shields.io/badge/Python-3.10%2B-00e5ff)
+[![Release](https://img.shields.io/github/v/release/peter1965p/visual-death-studio?color=ff8a1f&label=Release)](https://github.com/peter1965p/visual-death-studio/releases)
+![Python](https://img.shields.io/badge/Python-3.10%2B-4f9cff)
 ![PySide6](https://img.shields.io/badge/PySide6-Qt%206-00ff9c)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-lightgrey)](LICENSE)
 

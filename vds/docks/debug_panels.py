@@ -251,7 +251,7 @@ class ImmediatePanel(QWidget):
         t = self.edit.text().strip()
         if t:
             self.history.append(t); self.hpos = len(self.history)
-            self.line("> " + t, QColor(tc("#5ee7ff")))
+            self.line("> " + t, QColor(tc("#7db4f5")))
             self.submitted.emit(t)
         self.edit.clear()
 

@@ -60,13 +60,13 @@ class Minimap(QWidget):
         p.fillRect(QRectF(0, top, self.width(), max(bar.pageStep() * ROW, 8)), QColor(0, 229, 255, 34))
         for sev, _m, line, _c in ed.diagnostics:
             if line in rows:
-                p.fillRect(QRectF(self.width() - 4, rows[line] - 1, 4, 4), QColor(tc({"error": "#ff4d6d", "warning": "#ffc474"}.get(sev, "#5ee7ff"))))
+                p.fillRect(QRectF(self.width() - 4, rows[line] - 1, 4, 4), QColor(tc({"error": "#ff4d6d", "warning": "#ffc474"}.get(sev, "#7db4f5"))))
         for line in ed.breakpoints:
             if line in rows:
                 p.fillRect(QRectF(0, rows[line] - 1, 4, 4), QColor(tc("#ff2d6f")))
         for line in ed.bookmarks:
             if line in rows:
-                p.fillRect(QRectF(0, rows[line] - 1, 4, 4), QColor(tc("#00e5ff")))
+                p.fillRect(QRectF(0, rows[line] - 1, 4, 4), QColor(tc("#4f9cff")))
         p.end()
 
     def _scroll_to(self, y: float):

@@ -48,7 +48,7 @@ def icon(name: str, color: str | None = None, size: int = 16) -> QIcon:
         elif name == "build":
             p.drawLine(QPointF(3, s - 3), QPointF(s - 5, 5)); p.setPen(QPen(col, 3)); p.drawLine(QPointF(s - 6, 6), QPointF(s - 3, 3))
         elif name in ("t-pass", "t-fail", "t-skip", "t-none", "t-run"):
-            colors = {"t-pass": "#3dffa1", "t-fail": "#ff4d6d", "t-skip": "#ffc474", "t-none": "#6f7fa6", "t-run": "#00e5ff"}
+            colors = {"t-pass": "#3dffa1", "t-fail": "#ff4d6d", "t-skip": "#ffc474", "t-none": "#6f7fa6", "t-run": "#4f9cff"}
             c = QColor(colors[name])
             p.setBrush(Qt.NoBrush); p.setPen(QPen(c, 1.6)); p.drawEllipse(r)
             p.setPen(QPen(c, 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))

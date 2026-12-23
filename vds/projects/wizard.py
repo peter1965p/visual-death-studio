@@ -26,11 +26,11 @@ CSS = tc("""
 QLabel#title { font-size: 22px; font-weight: 300; }
 QLabel#sub { color: #8fa3c7; }
 QLabel#err { color: #ff7a93; }
-QListWidget { background: rgba(255,255,255,0.035); border: 1px solid rgba(0,229,255,0.22); border-radius: 12px; }
-QListWidget::item { border-bottom: 1px solid rgba(0,229,255,0.10); border-radius: 0; margin: 0; }
-QListWidget::item:selected { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 rgba(0,229,255,0.30), stop:1 rgba(180,76,255,0.26)); }
-QListWidget::item:hover:!selected { background: rgba(0,229,255,0.08); }
-QPushButton#primary { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #00e5ff, stop:1 #b44cff); border: none; color: #05060f; font-weight: 600; min-width: 90px; }
+QListWidget { background: rgba(255,255,255,0.035); border: 1px solid rgba(79,156,255,0.22); border-radius: 12px; }
+QListWidget::item { border-bottom: 1px solid rgba(79,156,255,0.10); border-radius: 0; margin: 0; }
+QListWidget::item:selected { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 rgba(79,156,255,0.30), stop:1 rgba(255,138,31,0.26)); }
+QListWidget::item:hover:!selected { background: rgba(79,156,255,0.08); }
+QPushButton#primary { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #4f9cff, stop:1 #ff8a1f); border: none; color: #05060f; font-weight: 600; min-width: 90px; }
 QPushButton#primary:disabled { background: #3a3d41; border-color: #3a3d41; color: #888; }
 """)
 

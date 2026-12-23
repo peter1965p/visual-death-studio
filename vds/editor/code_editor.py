@@ -19,7 +19,7 @@ from .minimap import Minimap
 from .structure import fold_end, indent_width, match_bracket, shift_lines
 from ..theme import t as tc
 
-SEV_COLOR = {k: tc(v) for k, v in {"error": "#ff4d6d", "warning": "#ffc474", "info": "#5ee7ff"}.items()}
+SEV_COLOR = {k: tc(v) for k, v in {"error": "#ff4d6d", "warning": "#ffc474", "info": "#7db4f5"}.items()}
 FOLD_ZONE = 16          # Breite der Faltspalte am rechten Rand der Zeilennummern
 
 
@@ -191,7 +191,7 @@ class CodeEditor(QPlainTextEdit):
                         if self.bp_conditions.get(n):               # bedingt: weißes Kreuz
                             p.setPen(QPen(QColor("white"), 1.4)); p.drawLine(6, y + 5, 12, y + 5); p.drawLine(9, y + 2, 9, y + 8)
                 if n in self.bookmarks:                             # Lesezeichen: Fähnchen
-                    p.setBrush(QColor(tc("#00e5ff"))); p.setPen(Qt.NoPen)
+                    p.setBrush(QColor(tc("#4f9cff"))); p.setPen(Qt.NoPen)
                     y = top + (h - 12) // 2
                     p.drawPolygon(QPolygonF([QPointF(4, y), QPointF(14, y), QPointF(14, y + 12), QPointF(9, y + 8), QPointF(4, y + 12)]))
                 if n == self.exec_line:                             # Ausführungspfeil
@@ -208,7 +208,7 @@ class CodeEditor(QPlainTextEdit):
     def _paint_fold_mark(self, p, closed: bool, top: int, h: int):
         x, y = self.gutter.width() - FOLD_ZONE + 3, top + h / 2
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(tc("#00e5ff" if closed else "#6f7fa6")))
+        p.setBrush(QColor(tc("#4f9cff" if closed else "#6f7fa6")))
         points = [QPointF(x, y - 5), QPointF(x + 7, y), QPointF(x, y + 5)] if closed else [QPointF(x - 1, y - 3), QPointF(x + 9, y - 3), QPointF(x + 4, y + 4)]
         p.drawPolygon(QPolygonF(points))
 
@@ -457,7 +457,7 @@ class CodeEditor(QPlainTextEdit):
                 continue
             s = QTextEdit.ExtraSelection()
             s.format.setUnderlineStyle(QTextCharFormat.WaveUnderline)
-            s.format.setUnderlineColor(QColor(SEV_COLOR.get(sev, "#5ee7ff")))
+            s.format.setUnderlineColor(QColor(SEV_COLOR.get(sev, "#7db4f5")))
             c = self.textCursor()
             start = block.position() + max(0, min(col - 1, block.length() - 1))
             c.setPosition(start)
@@ -806,7 +806,7 @@ class CodeEditor(QPlainTextEdit):
         parts: list = []
         for sev, msg, ln, dcol in self.diagnostics:                # Fehlertext zuerst
             if ln - 1 == line:
-                color = tc({"error": "#ff4d6d", "warning": "#ffc474"}.get(sev, "#5ee7ff"))
+                color = tc({"error": "#ff4d6d", "warning": "#ffc474"}.get(sev, "#7db4f5"))
                 parts.append(f"<span style='color:{color}'>● {html.escape(msg)}</span>")
         expr = self._expr_at(text, col)
 

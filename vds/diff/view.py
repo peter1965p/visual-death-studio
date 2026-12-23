@@ -122,7 +122,7 @@ class _HunkBar(QWidget):
             kind = "add" if h.a1 == h.a2 else "del" if h.b1 == h.b2 else "chg"
             p.fillRect(QRect(0, int(y1), self.width(), max(2, int(y2 - y1))), HUNK_COLOR[kind])
             if h.index == v.current:
-                p.setPen(QColor(tc("#00e5ff"))); p.drawRect(0, int(y1), self.width() - 1, max(2, int(y2 - y1)) - 1)
+                p.setPen(QColor(tc("#4f9cff"))); p.drawRect(0, int(y1), self.width() - 1, max(2, int(y2 - y1)) - 1)
             ops = []
             if v.right_apply:
                 ops.append(("right", "↩" if not v.left_apply else "▶"))

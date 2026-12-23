@@ -8,7 +8,7 @@ from .branding import APP_NAME
 
 W, H = 640, 360
 MIN_TOTAL_MS = 3500          # so lange bleibt das Startbild mindestens sichtbar (Start selbst ist meist schneller)
-CYAN, VIOLET, PINK = QColor("#00e5ff"), QColor("#b44cff"), QColor("#ff2d95")
+CYAN, VIOLET, PINK = QColor("#4f9cff"), QColor("#ff8a1f"), QColor("#ffb347")
 
 
 def skull_path(cx: float, cy: float, s: float) -> tuple:
@@ -80,7 +80,7 @@ class SplashScreen(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         box = QRectF(6, 6, W - 12, H - 12)
         bg = QLinearGradient(0, 0, W, H)
-        bg.setColorAt(0, QColor("#060813")); bg.setColorAt(0.6, QColor("#0d0b22")); bg.setColorAt(1, QColor("#1c0f36"))
+        bg.setColorAt(0, QColor("#060813")); bg.setColorAt(0.6, QColor("#0b1328")); bg.setColorAt(1, QColor("#14203f"))
         p.setPen(QPen(QColor(0, 229, 255, 150), 1.5)); p.setBrush(bg); p.drawRoundedRect(box, 18, 18)
         # Raster im Hintergrund
         p.setPen(QPen(QColor(0, 229, 255, 14), 1))

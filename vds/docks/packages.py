@@ -55,7 +55,7 @@ class PackagePanel(QWidget):
         self.title, self.meta, self.desc = QLabel(), QLabel(), QLabel()
         self.title.setStyleSheet("font-size:15px;font-weight:600"); self.meta.setObjectName("sub")
         self.desc.setWordWrap(True); self.desc.setAlignment(Qt.AlignTop | Qt.AlignLeft)
-        self.link = QLabel(); self.link.setStyleSheet(tc("color:#5ee7ff")); self.link.setCursor(Qt.PointingHandCursor)
+        self.link = QLabel(); self.link.setStyleSheet(tc("color:#7db4f5")); self.link.setCursor(Qt.PointingHandCursor)
         self.version = QComboBox()
         self.b_install, self.b_remove = QPushButton("Installieren"), QPushButton("Deinstallieren")
         self.b_install.setObjectName("primary")

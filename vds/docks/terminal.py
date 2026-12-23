@@ -14,10 +14,10 @@ from PySide6.QtWidgets import QWidget
 
 from ..theme import C, EDITOR_FONT, adapt, is_light
 
-NAMED = {"black": "#0a0d1f", "red": "#ff4d6d", "green": "#3dffa1", "brown": "#ffc474", "blue": "#4dd2ff",
-         "magenta": "#c792ff", "cyan": "#5ee7ff", "white": "#dbe6ff", "default": None,
+NAMED = {"black": "#0a0d1f", "red": "#ff4d6d", "green": "#3dffa1", "brown": "#ffc474", "blue": "#6fb0ff",
+         "magenta": "#ffa64d", "cyan": "#7db4f5", "white": "#dbe6ff", "default": None,
          "brightblack": "#4d5b82", "brightred": "#ff7a93", "brightgreen": "#7dffc0", "brightbrown": "#ffe09a",
-         "brightblue": "#7cdcff", "brightmagenta": "#dcb0ff", "brightcyan": "#9af0ff", "brightwhite": "#ffffff"}
+         "brightblue": "#8ec0f5", "brightmagenta": "#ffd2a0", "brightcyan": "#a9ccf8", "brightwhite": "#ffffff"}
 if is_light():                                       # ANSI-Farben für hellen Grund: dunkler, Schwarz/Weiß vertauscht
     NAMED = {k: (adapt(v) if v else v) for k, v in NAMED.items()}
     NAMED.update(black="#1b2340", white="#4a5378", brightblack="#7b86a8", brightwhite="#1b2340")

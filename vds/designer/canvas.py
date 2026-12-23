@@ -18,7 +18,7 @@ HANDLES = [(0, 0), (.5, 0), (1, 0), (1, .5), (1, 1), (.5, 1), (0, 1), (0, .5)]
 CURSORS = [Qt.SizeFDiagCursor, Qt.SizeVerCursor, Qt.SizeBDiagCursor, Qt.SizeHorCursor,
            Qt.SizeFDiagCursor, Qt.SizeVerCursor, Qt.SizeBDiagCursor, Qt.SizeHorCursor]
 MIME = "application/x-vds-control"
-GUIDE = QColor(tc("#e040a0"))
+GUIDE = QColor(tc("#ff9f3a"))
 SNAP_ON, SHOW_GRID = True, True               # Fanglinien und Punktraster (Extras → Optionen → Designer)
 TRAY_H, CHIP_W = 36, 156                       # Komponentenleiste unter dem Formular
 
@@ -69,7 +69,7 @@ class Overlay(QWidget):
         for cid in c.sel:
             if not c._visible(cid):
                 continue
-            p.setPen(QPen(QColor(tc("#00b8d9")), 1, Qt.DotLine)); p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(QColor(tc("#3a86e8")), 1, Qt.DotLine)); p.setBrush(Qt.NoBrush)
             p.drawRect(c.canvas_rect(cid).adjusted(0, 0, -1, -1))
             if len(c.sel) > 1:                      # Gruppe: Anfasser an jedem Mitglied, das erste (weiß) ist das Primärelement
                 r = c.canvas_rect(cid)
@@ -94,7 +94,7 @@ class Overlay(QWidget):
                 p.drawLine(M, v + M + TB, M + c.model["width"], v + M + TB)
         if c.band:
             r = QRect(c.band[0], c.band[1]).normalized()
-            p.setPen(QPen(QColor(tc("#00e5ff")), 1, Qt.DashLine)); p.setBrush(QColor(0, 229, 255, 40)); p.drawRect(r)
+            p.setPen(QPen(QColor(tc("#4f9cff")), 1, Qt.DashLine)); p.setBrush(QColor(0, 229, 255, 40)); p.drawRect(r)
 
 
 class Canvas(QWidget):
@@ -677,7 +677,7 @@ class Canvas(QWidget):
         bar = QRect(M, M, w, TB)
         p.fillRect(bar, QColor(tc("#ffffff")))
         p.setPen(QColor("#000")); f = QFont(self.font()); f.setPointSize(9); p.setFont(f)
-        p.fillRect(M + 8, M + 9, 12, 12, QColor(tc("#00a8c8")))
+        p.fillRect(M + 8, M + 9, 12, 12, QColor(tc("#2f7fe0")))
         p.drawText(bar.adjusted(30, 0, -120, 0), Qt.AlignVCenter | Qt.AlignLeft, self.model["title"])
         p.drawText(QRect(M + w - 138, M, 46, TB), Qt.AlignCenter, "–")
         p.drawText(QRect(M + w - 92, M, 46, TB), Qt.AlignCenter, "□")
@@ -689,7 +689,7 @@ class Canvas(QWidget):
             for c in self.model["components"]:
                 r = rects[c["name"]]
                 on = c["name"] in self.sel
-                p.setBrush(QColor(tc("#1b2a5c" if on else "#121a3d"))); p.setPen(QPen(QColor(tc("#00e5ff" if on else "#33427a")), 1.4 if on else 1))
+                p.setBrush(QColor(tc("#1b2a5c" if on else "#121a3d"))); p.setPen(QPen(QColor(tc("#4f9cff" if on else "#33427a")), 1.4 if on else 1))
                 p.drawRoundedRect(r, 6, 6)
                 control_icon(c["type"]).paint(p, QRect(r.x() + 6, r.y() + 6, 16, 16))
                 p.setPen(QColor(tc("#dbe6ff"))); p.drawText(r.adjusted(28, 0, -4, 0), Qt.AlignVCenter | Qt.AlignLeft, c["name"])

@@ -44,7 +44,7 @@ class ErrorList(QTableWidget):
     activated = Signal(str, int, int)
     countChanged = Signal(int, int)  # Fehler, Warnungen
 
-    ICON = {"error": ("error", tc("#ff4d6d")), "warning": ("warning", tc("#ffc474")), "info": ("info", tc("#5ee7ff"))}
+    ICON = {"error": ("error", tc("#ff4d6d")), "warning": ("warning", tc("#ffc474")), "info": ("info", tc("#7db4f5"))}
 
     def __init__(self, parent=None):
         super().__init__(0, 5, parent)

@@ -281,7 +281,7 @@ class MainWindow(QMainWindow):
         self.a = dict(
             new=A("Datei…", self.explorer.new_file, "Ctrl+N", "file"),
             newform=A("Formular…", self.new_form, "Ctrl+Shift+A", "file"),
-            newproject=A("Projekt…", self.new_project, "Ctrl+Shift+N", "solution", "#b44cff"),
+            newproject=A("Projekt…", self.new_project, "Ctrl+Shift+N", "solution", "#ff8a1f"),
             viewcode=A("Code anzeigen", self.view_code, "F7"), viewdesigner=A("Designer anzeigen", self.view_designer, "Shift+F7"),
             openfolder=A("Ordner öffnen…", self.open_folder, "Ctrl+Shift+O", "folder"),
             exportproj=A("Projekt exportieren… (Qt Creator, Visual Studio, VS Code, ZIP)", self.export_project, "Ctrl+Alt+X"),
