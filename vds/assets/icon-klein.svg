@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="rand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f9cff"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff7a00"/></linearGradient>
+  </defs>
+  <!-- Vereinfachte Fassung für kleine Größen: kein Ring, dickere Linien, größere Formen -->
+  <rect width="256" height="256" rx="58" fill="#0c1327"/>
+  <rect x="6" y="6" width="244" height="244" rx="53" fill="none" stroke="url(#rand)" stroke-width="10"/>
+  <rect x="34" y="44" width="116" height="168" rx="16" fill="#0e1730" stroke="#4f9cff" stroke-width="12"/>
+  <rect x="52" y="68" width="80" height="22" rx="6" fill="none" stroke="#7db4f5" stroke-width="9"/>
+  <rect x="52" y="108" width="80" height="22" rx="6" fill="none" stroke="#7db4f5" stroke-width="9"/>
+  <rect x="52" y="152" width="40" height="34" rx="8" fill="url(#orange)"/>
+  <rect x="112" y="108" width="100" height="116" rx="16" fill="#0e1730" stroke="url(#orange)" stroke-width="12"/>
+  <path d="M 146 142 L 128 166 L 146 190" fill="none" stroke="#ffb347" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 178 142 L 196 166 L 178 190" fill="none" stroke="#7db4f5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

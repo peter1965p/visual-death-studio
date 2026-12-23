@@ -175,3 +175,14 @@ def test_option_and_start_page_checkbox_stay_in_sync(win):
     assert options.get("ui/start_page") is False
     win.show_start_page()
     assert win.start.show_on_start.isChecked() is False
+
+
+def test_symbol_kleine_groessen_nutzen_die_vereinfachte_fassung():
+    """Bis 48 px kommt die vereinfachte Fassung (ohne feinen Ring), darüber die volle; beide Dateien existieren."""
+    from PySide6.QtGui import QGuiApplication
+    QGuiApplication.instance() or QGuiApplication([])
+    from vds import branding
+    assert branding.ICON_SVG.exists() and branding.ICON_SVG_KLEIN.exists()
+    klein, gross = branding.render_icon(32).toImage(), branding.render_icon(256).toImage()
+    assert klein.width() == 32 and gross.width() == 256 and not klein.isNull()
+    assert "stroke-dasharray" not in branding.ICON_SVG_KLEIN.read_text()

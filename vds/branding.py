@@ -9,20 +9,28 @@ APP_NAME = "Visual Death Studio"
 SETTINGS_ORG = SETTINGS_APP = "VisualDeathStudio"
 DESKTOP_ID = "visual-death-studio"
 ICON_SVG = Path(__file__).parent / "assets" / "icon.svg"
+ICON_SVG_KLEIN = Path(__file__).parent / "assets" / "icon-klein.svg"   # vereinfachte Fassung für kleine Größen (ab 48 px abwärts)
+KLEIN_BIS = 48
 
 
 def app_icon() -> QIcon:
     """Icon in mehreren Größen aus dem SVG gerendert (scharf auf Titelleiste, Taskleiste und Dock)."""
-    icon, renderer = QIcon(), QSvgRenderer(str(ICON_SVG))
-    for size in (16, 24, 32, 48, 64, 128, 256):
-        pm = QPixmap(size, size)
-        pm.fill(Qt.transparent)
-        p = QPainter(pm)
-        p.setRenderHint(QPainter.Antialiasing)
-        renderer.render(p, QRectF(0, 0, size, size))
-        p.end()
-        icon.addPixmap(pm)
+    icon = QIcon()
+    for size in (16, 22, 24, 32, 48, 64, 128, 256):
+        icon.addPixmap(render_icon(size))
     return icon
+
+
+def render_icon(size: int) -> QPixmap:
+    """Symbol in einer Größe rendern; bis 48 px die vereinfachte Fassung, darüber die volle."""
+    renderer = QSvgRenderer(str(ICON_SVG_KLEIN if size <= KLEIN_BIS else ICON_SVG))
+    pm = QPixmap(size, size)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    renderer.render(p, QRectF(0, 0, size, size))
+    p.end()
+    return pm
 
 
 def _data_home() -> Path:
@@ -54,6 +62,10 @@ def install_desktop_entry() -> Path:
     icon_dir = _data_home() / "icons" / "hicolor" / "scalable" / "apps"
     icon_dir.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ICON_SVG, icon_dir / f"{DESKTOP_ID}.svg")
+    for size in (16, 22, 24, 32, 48, 64):                 # kleine Größen als PNG der vereinfachten Fassung (sonst skaliert KDE das feine SVG)
+        pfad = _data_home() / "icons" / "hicolor" / f"{size}x{size}" / "apps"
+        pfad.mkdir(parents=True, exist_ok=True)
+        render_icon(size).save(str(pfad / f"{DESKTOP_ID}.png"), "PNG")
     entry = desktop_entry_path()
     entry.parent.mkdir(parents=True, exist_ok=True)
     entry.write_text(
