@@ -58,6 +58,9 @@ def install_desktop_entry() -> Path:
     """Legt Starter und Icon im Benutzerverzeichnis an (~/.local/share), damit die App im Anwendungsmenü erscheint."""
     import shutil
     import sys
+
+    from PySide6.QtGui import QGuiApplication
+    _app = QGuiApplication.instance() or QGuiApplication([])   # QPixmap braucht eine Anwendung (--install-desktop läuft vor dem Start der Oberfläche)
     root = Path(__file__).resolve().parent.parent
     icon_dir = _data_home() / "icons" / "hicolor" / "scalable" / "apps"
     icon_dir.mkdir(parents=True, exist_ok=True)

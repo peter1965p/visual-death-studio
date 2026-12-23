@@ -186,3 +186,14 @@ def test_symbol_kleine_groessen_nutzen_die_vereinfachte_fassung():
     klein, gross = branding.render_icon(32).toImage(), branding.render_icon(256).toImage()
     assert klein.width() == 32 and gross.width() == 256 and not klein.isNull()
     assert "stroke-dasharray" not in branding.ICON_SVG_KLEIN.read_text()
+
+
+def test_starter_legt_kleine_symbolgroessen_an(tmp_path, monkeypatch):
+    """--install-desktop schreibt Starter, SVG und die kleinen PNG-Größen (auch ohne laufende Oberfläche)."""
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    from vds import branding
+    eintrag = branding.install_desktop_entry()
+    assert eintrag.exists()
+    for g in (16, 22, 24, 32, 48, 64):
+        assert (tmp_path / "icons" / "hicolor" / f"{g}x{g}" / "apps" / "visual-death-studio.png").stat().st_size > 100
+    assert (tmp_path / "icons" / "hicolor" / "scalable" / "apps" / "visual-death-studio.svg").exists()
