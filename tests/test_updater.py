@@ -18,6 +18,7 @@ def test_version_compare():
 
 
 def test_fetch_latest_parses_and_rejects(tmp_path, monkeypatch):
+    monkeypatch.setattr(updater, "_latest_ohne_api", lambda timeout: None)      # hier ist der Weg über die API gemeint
     class R:
         def __init__(self, d): self.d = d
         def read(self): return json.dumps(self.d).encode()
@@ -104,3 +105,30 @@ def test_dock_tab_bars_scroll_instead_of_eliding(qapp, pump):
         assert bars() and all(tb.elideMode() == Qt.ElideNone and tb.usesScrollButtons() for tb in bars()), [(tb.count(), tb.elideMode(), tb.usesScrollButtons(), tb.isVisible(), tb.tabText(0)) for tb in bars() if not (tb.elideMode() == Qt.ElideNone and tb.usesScrollButtons())]
     finally:
         win.docs.close_all(); win.preview.shutdown(); win.close()
+
+
+def test_neuestes_release_kommt_ohne_api_ueber_weiterleitung_und_versionsliste(monkeypatch):
+    aufrufe = []
+
+    class R:
+        def __init__(self, d): self.d = d
+        def read(self): return json.dumps(self.d).encode()
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+    monkeypatch.setattr(updater, "tag_per_weiterleitung", lambda repo=updater.REPO, timeout=8.0: "v0.7.0")
+    def urlopen(anfrage, **k):
+        aufrufe.append(anfrage.full_url)
+        return R({updater.REPO: {"tag_name": "v0.7.0", "body": "Notizen"}})
+    monkeypatch.setattr(updater.urllib.request, "urlopen", urlopen)
+    r = updater.fetch_latest()
+    assert r == updater.Release("v0.7.0", f"https://github.com/{updater.REPO}/releases/tag/v0.7.0", "Notizen")
+    assert aufrufe == [updater.MANIFEST]           # die GitHub-API wird nicht angefasst
+
+
+def test_weiterleitung_liefert_den_tag(monkeypatch):
+    class Opener:
+        def open(self, anfrage, timeout=0):
+            assert anfrage.full_url.endswith("/releases/latest")
+            raise updater.urllib.error.HTTPError(anfrage.full_url, 302, "Found", {"Location": f"https://github.com/{updater.REPO}/releases/tag/v1.2.3"}, None)
+    monkeypatch.setattr(updater.urllib.request, "build_opener", lambda *a: Opener())
+    assert updater.tag_per_weiterleitung() == "v1.2.3"
